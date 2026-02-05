@@ -1030,3 +1030,124 @@ Use this to determine current project stage and applicable gates:
 ```
 
 When unsure of current stage, ask. When a task would cause a gate violation, warn before proceeding.
+
+# Clean Code Principles (Robert C. Martin)
+
+## Core Philosophy
+
+Clean code reads like well-written prose. Every function, every class, every module tells a story. Optimize for **readability and maintainability** over cleverness. Code is read 10x more than it is written — write for the reader.
+
+---
+
+## Naming
+
+- Names must reveal intent. If a name requires a comment, it doesn't reveal its intent. Prefer `elapsedTimeInDays` over `d` or `elapsed`.
+- Use pronounceable, searchable names. Avoid encodings, prefixes (`m_`, `str_`), and Hungarian notation.
+- Class names are nouns/noun phrases (`Account`, `AddressParser`). Method names are verbs/verb phrases (`postPayment`, `deletePage`).
+- One word per concept, used consistently. Don't use `fetch`, `retrieve`, and `get` for the same semantic operation across classes.
+- Use solution-domain names (patterns, algorithms) when the audience is programmers; use problem-domain names when closer to business logic.
+
+## Functions
+
+- **Small.** Functions should be 5–20 lines. Extract relentlessly.
+- **Do one thing.** A function does one thing if you cannot meaningfully extract another function from it with a name that isn't a restatement of its implementation.
+- **One level of abstraction per function.** Don't mix high-level orchestration with low-level detail. Apply the **Stepdown Rule**: code reads top-to-bottom, each function calling the next level of abstraction down.
+- **Arguments: fewer is better.** Zero (niladic) > one (monadic) > two (dyadic). Three+ (polyadic) requires strong justification. Use argument objects to group related params.
+- **No side effects.** A function named `checkPassword` must not initialize a session. Do what the name promises, nothing more.
+- **Command-Query Separation.** Functions either *do something* (command) or *answer something* (query), never both.
+- **Prefer exceptions to error codes.** Extract try/catch bodies into their own functions. Error handling *is* one thing.
+- **DRY (Don't Repeat Yourself).** Duplication is the root of all evil in software. Every piece of knowledge should have a single, authoritative representation.
+
+## Comments
+
+- Comments are a failure to express intent in code. The best comment is the one you found a way not to write.
+- **Acceptable:** legal headers, explanation of intent when code *cannot* be clearer, clarification of obscure API returns, `TODO` markers, warnings of consequences, Javadoc for public APIs.
+- **Unacceptable:** redundant comments restating code, journal/changelog comments, closing brace comments, commented-out code (delete it — VCS remembers), noise comments (`/** Default constructor */`), position markers (`// ======= SECTION =======`).
+- If you must comment, comment the *why*, never the *what*.
+
+## Formatting
+
+- **Vertical:** Files should typically be 200–500 lines. Related concepts stay vertically close (vertical density). Separate unrelated concepts with blank lines (vertical openness). Variables declared close to their usage. Instance variables at the top of the class.
+- **Horizontal:** Lines should rarely exceed 120 characters. Use horizontal whitespace to associate related things and dissociate weakly related things. Never scroll right.
+- **Team rules win.** Consistency across a codebase beats individual preference.
+
+## Objects and Data Structures
+
+- **Objects** hide data behind abstractions and expose behavior (methods). **Data structures** expose data and have no significant behavior. These are opposites — don't create hybrids.
+- **Law of Demeter:** A method `f` of class `C` should only call methods on: `C` itself, objects created by `f`, objects passed as arguments to `f`, objects held as instance variables of `C`. No train wrecks: `a.getB().getC().doSomething()` violates this — refactor by telling, not asking.
+- **DTOs** (Data Transfer Objects) are pure data structures with public variables and no functions. They're legitimate at boundaries.
+
+## Error Handling
+
+- Use exceptions, not return codes.
+- Write the `try-catch-finally` first when writing code that could throw. It defines a transaction/scope.
+- Use unchecked exceptions. Checked exceptions violate OCP — a low-level change forces signature changes up the entire call chain.
+- Provide context with exceptions: operation attempted, type of failure.
+- Define exception classes by how they are **caught**, not by their source.
+- **Never return `null`.** Throw an exception or return a Special Case object. **Never pass `null`** as an argument.
+
+## Boundaries
+
+- Wrap third-party APIs in your own thin classes/interfaces. This limits the blast radius of external changes and makes testing easier.
+- Write **learning tests** to explore third-party behavior. They serve as documentation and regression nets when the library updates.
+- Use the **Adapter pattern** at boundaries where code doesn't yet exist or is unstable.
+
+## Unit Tests
+
+- **Three Laws of TDD:**
+  1. Write no production code until you have a failing unit test.
+  2. Write only enough of a test to demonstrate a failure.
+  3. Write only enough production code to pass the test.
+- **F.I.R.S.T.:** tests are **Fast**, **Independent** (no inter-test dependencies), **Repeatable** (any environment), **Self-Validating** (boolean outcome, no manual log reading), **Timely** (written just before the production code).
+- **One assert per test** (conceptually). One concept per test.
+- Test code is as important as production code. Keep it clean — it enables fearless refactoring.
+- Test readability matters: follow the **Build-Operate-Check** (Arrange-Act-Assert) pattern.
+
+## Classes
+
+- **Small.** Measured not in lines but in **responsibilities**. If you can't name a class without "And", "Or", "If", or a vague word like "Manager"/"Processor", it has too many responsibilities.
+- **Single Responsibility Principle (SRP):** A class should have one, and only one, reason to change.
+- **Cohesion:** A class where each method uses each instance variable is maximally cohesive. When cohesion drops, split the class.
+- **Open-Closed Principle (OCP):** Classes should be open for extension, closed for modification. Achieve through abstraction and polymorphism.
+- **Dependency Inversion Principle (DIP):** Depend on abstractions, not concretions. High-level modules should not depend on low-level modules.
+- Organize for change: isolate the parts that change from the parts that don't using interfaces and abstract classes.
+
+## Emergence (Kent Beck's 4 Rules of Simple Design)
+
+In priority order:
+
+1. **Runs all the tests.** A system that can't be verified can't be trusted.
+2. **Contains no duplication.** Including subtle/structural duplication.
+3. **Expresses the intent of the programmer.** Good names, small functions/classes, standard patterns, well-written tests as documentation.
+4. **Minimizes the number of classes and methods.** Don't over-engineer. This is lowest priority — don't create abstractions you don't need yet.
+
+## Concurrency
+
+- Keep concurrency-related code separate from non-concurrent code.
+- Limit the scope of shared data. Use encapsulation rigorously.
+- Use copies of data or thread-local storage when possible to avoid sharing.
+- Know your library's thread-safe collections and concurrency primitives.
+- Keep synchronized sections **as small as possible**.
+- Think about shut-down early — it's harder than startup.
+- Write tests that expose concurrency bugs: run with more threads than processors, run on different platforms, instrument code to force different orderings.
+
+## Successive Refinement (The Boy Scout Rule)
+
+- **Leave the code cleaner than you found it.** Every commit should improve the codebase incrementally.
+- First make it work, then make it clean. Draft code is acceptable as long as you immediately refactor before committing.
+- Refactoring is continuous, not a scheduled event. Small, disciplined improvements compound.
+
+## Smells and Heuristics (Quick Reference)
+
+| Smell | Remedy |
+|---|---|
+| Rigidity (one change cascades) | Apply OCP, DIP; introduce interfaces |
+| Fragility (unrelated breakages) | Reduce coupling, increase cohesion |
+| Needless complexity (YAGNI) | Remove speculative generality |
+| Needless repetition | Extract method/class, use polymorphism |
+| Opacity (hard to understand) | Rename, extract, simplify |
+| Feature Envy (method uses another class's data) | Move method to the class it envies |
+| Data Clumps (params always together) | Extract into a parameter object or class |
+| Long Parameter List | Introduce parameter object |
+| Dead Code | Delete it |
+| Inconsistency | If you do it one way, do it that way everywhere |
